@@ -1,3 +1,4 @@
+import os
 from pprint import pformat
 
 import pyblish.api
@@ -34,6 +35,7 @@ class CollectCSVIngestInstancesData(
 
         frame_start = None
         frame_end = None
+        source_filepaths = []
         for prep_repre_data in prepared_repres_data_items:
             type = prep_repre_data["type"]
             colorspace = prep_repre_data["colorspace"]
@@ -64,7 +66,18 @@ class CollectCSVIngestInstancesData(
                     frame_start = repre_data["frameStart"]
                     frame_end = repre_data["frameEnd"]
 
+            files = repre_data["files"]
+            if isinstance(files, str):
+                files = [files]
+            source_filepaths.extend(
+                os.path.join(repre_data["stagingDir"], filename)
+                for filename in files
+            )
+
             instance.data["representations"].append(repre_data)
+
+        # Validate existence of the files in 'ValidateFilePath'
+        instance.data["sourceFilepaths"] = source_filepaths
 
         if frame_start is not None and frame_end is not None:
             instance.data["frameStart"] = frame_start
