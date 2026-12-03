@@ -957,7 +957,15 @@ configuration in project settings.
 
         # Read all rows upfront so we can make targeted API calls before
         # building product items.
-        raw_rows: list[dict[str, Any]] = [dict(row) for row in csv_reader]
+        # Leading and trailing whitespace is never meaningful in a cell, so
+        # strip every value, the same way the column names are stripped.
+        raw_rows: list[dict[str, Any]] = [
+            {
+                key: value.strip() if isinstance(value, str) else value
+                for key, value in row.items()
+            }
+            for row in csv_reader
+        ]
 
         # Collect only the names that actually need path resolution (i.e.
         # rows where Folder Path is absent/empty but Folder Name is set).
