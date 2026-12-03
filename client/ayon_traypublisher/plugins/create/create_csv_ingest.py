@@ -806,18 +806,18 @@ configuration in project settings.
         """
         row = dict(row)  # work on a copy so the original is never mutated
 
-        folder_path = (row.get("Folder Path") or "").strip()
+        folder_path = row.get("Folder Path") or ""
         if folder_path:
             # Folder Path already provided. Nothing to resolve.
             return row, None
 
-        file_path = (row.get("File Path") or "").strip()
+        file_path = row.get("File Path") or ""
         row_ctx = (
             f"Row {row_index} (File Path: '{file_path}'): \n"
             if row_index else ""
         )
 
-        folder_name = (row.get("Folder Name") or "").strip()
+        folder_name = row.get("Folder Name") or ""
         if not folder_name:
             error_msg = (
                 f"{row_ctx}Both 'Folder Path' and 'Folder Name' are empty. \n"
@@ -863,7 +863,7 @@ configuration in project settings.
         attrib = matched.get("attrib") or {}
         for column_info in COLUMN_INFO_MAPPING:
             if attr_name := column_info.attr:
-                if (row.get(column_info.column_name) or "").strip():
+                if row.get(column_info.column_name):
                     continue  # CSV already has a value
                 attr_val = attrib.get(attr_name)
                 if attr_val is not None:
@@ -971,8 +971,8 @@ configuration in project settings.
         # rows where Folder Path is absent/empty but Folder Name is set).
         folder_names_to_query: set[str] = set()
         for row in raw_rows:
-            folder_path = (row.get("Folder Path") or "").strip()
-            folder_name = (row.get("Folder Name") or "").strip()
+            folder_path = row.get("Folder Path") or ""
+            folder_name = row.get("Folder Name") or ""
             if not folder_path and folder_name:
                 folder_names_to_query.add(folder_name)
 
@@ -1015,10 +1015,10 @@ configuration in project settings.
             ]
             missing_frame_cols = [
                 col for col in frame_range_cols
-                if not (resolved_row.get(col) or "").strip()
+                if not resolved_row.get(col)
             ]
             if missing_frame_cols:
-                file_path = (resolved_row.get("File Path") or "").strip()
+                file_path = resolved_row.get("File Path") or ""
                 error_msg = (
                     f"Row {row_index} (File Path: '{file_path}'): "
                     f"Missing frame range values for column(s): \n\t"
