@@ -463,9 +463,6 @@ configuration in project settings.
 """
     settings_category = "traypublisher"
 
-    # Position in the list of creators.
-    order = 10
-
     presets = []
 
     def get_instance_attr_defs(self):
