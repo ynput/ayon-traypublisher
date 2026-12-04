@@ -50,7 +50,6 @@ class CollectShotInstance(pyblish.api.InstancePlugin):
 
         # distribute all shared keys to clips instances
         self._distribute_shared_data(instance)
-        self._solve_hierarchy_context(instance)
 
         self.log.debug(pformat(instance.data))
 
@@ -136,99 +135,5 @@ class CollectShotInstance(pyblish.api.InstancePlugin):
             "workfileFrameStart": workfile_start_frame,
             "folderPath": _cr_attrs["folderPath"],
             "integrate": False,
+            "heroTrack": True,
         }
-
-    def _solve_hierarchy_context(self, instance):
-        """ Adding hierarchy data to context shared data.
-
-        Args:
-            instance (obj): publishing instance
-        """
-        context = instance.context
-
-        final_context = (
-            context.data["hierarchyContext"]
-            if context.data.get("hierarchyContext")
-            else {}
-        )
-
-        # get handles
-        handle_start = int(instance.data["handleStart"])
-        handle_end = int(instance.data["handleEnd"])
-
-        attributes = {
-            "handleStart": handle_start,
-            "handleEnd": handle_end,
-            "frameStart": instance.data["frameStart"],
-            "frameEnd": instance.data["frameEnd"],
-            "clipIn": instance.data["clipIn"],
-            "clipOut": instance.data["clipOut"],
-            "fps": instance.data["fps"]
-        }
-
-        # resolutionWidth and resolutionHeight might not be defined,
-        # they are optional resolution values to create the shot with.
-        # When not provided, the shot inherit parent's values.
-        if (
-            instance.data.get("resolutionWidth")
-            and instance.data.get("resolutionHeight")
-        ):
-
-            attributes.update(
-                {
-                    "resolutionWidth": instance.data["resolutionWidth"],
-                    "resolutionHeight": instance.data["resolutionHeight"],
-                }
-            )
-
-            # Same goes for shot pixel aspect ratio.
-            # When not explicitly provided, it defaults to square (1.0).
-            if instance.data.get("pixelAspect"):
-                attributes["pixelAspect"] = instance.data["pixelAspect"]
-
-        in_info = {
-            "entity_type": "folder",
-            "folder_type": "Shot",
-            "attributes": attributes,
-            "tasks": instance.data["tasks"]
-        }
-
-        parents = instance.data.get('parents', [])
-
-        folder_name = instance.data["folderPath"].split("/")[-1]
-        actual = {folder_name: in_info}
-
-        for parent in reversed(parents):
-            parent_name = parent["entity_name"]
-            parent_info = {
-                "entity_type": parent["entity_type"],
-                "children": actual,
-            }
-            if parent_info["entity_type"] == "folder":
-                parent_info["folder_type"] = parent["folder_type"]
-            actual = {parent_name: parent_info}
-
-        final_context = self._update_dict(final_context, actual)
-
-        # adding hierarchy context to instance
-        context.data["hierarchyContext"] = final_context
-
-    def _update_dict(self, ex_dict, new_dict):
-        """ Recursion function
-
-        Updating nested data with another nested data.
-
-        Args:
-            ex_dict (dict): nested data
-            new_dict (dict): nested data
-
-        Returns:
-            dict: updated nested data
-        """
-        for key in ex_dict:
-            if key in new_dict and isinstance(ex_dict[key], dict):
-                new_dict[key] = self._update_dict(ex_dict[key], new_dict[key])
-            elif not ex_dict.get(key) or not new_dict.get(key):
-                new_dict[key] = ex_dict[key]
-
-        return new_dict
