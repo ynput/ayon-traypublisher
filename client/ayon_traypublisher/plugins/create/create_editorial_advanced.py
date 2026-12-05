@@ -11,6 +11,7 @@ from ayon_core.lib import (
     BoolDef,
     EnumDef,
     FileDef,
+    MaterialSymbolsIcon,
     NumberDef,
     TextDef,
     UILabelDef,
@@ -170,6 +171,7 @@ class EditorialShotInstanceCreator(EditorialClipInstanceCreatorBase):
     identifier = "editorial_shot_advanced"
     product_base_type = "shot"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("movie")
     label = "Editorial Shot"
 
     def get_instance_attr_defs(self):
@@ -235,6 +237,7 @@ class EditorialPlateInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_plate_advanced"
     product_base_type = "plate"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("camera_roll")
     label = "Plate product"
 
 
@@ -246,6 +249,7 @@ class EditorialImageInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_image_advanced"
     product_base_type = "image"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("imagesmode")
     label = "Image product"
 
 
@@ -256,6 +260,7 @@ class EditorialRenderInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_render_advanced"
     product_base_type = "render"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("photo_library")
     label = "Render product"
 
 
@@ -267,6 +272,7 @@ class EditorialAudioInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_audio_advanced"
     product_base_type = "audio"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("music_note")
     label = "Audio product"
 
 
@@ -278,6 +284,7 @@ class EditorialModelInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_model_advanced"
     product_base_type = "model"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("language")
     label = "Model product"
 
     def get_instance_attr_defs(self):
@@ -297,6 +304,7 @@ class EditorialCameraInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_camera_advanced"
     product_base_type = "camera"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("videocam")
     label = "Camera product"
 
     def get_instance_attr_defs(self):
@@ -317,6 +325,7 @@ class EditorialWorkfileInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_workfile_advanced"
     product_base_type = "workfile"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("home_repair_service")
     label = "Workfile product"
 
     def get_instance_attr_defs(self):
@@ -352,7 +361,7 @@ class EditorialAdvancedCreator(TrayPublishCreator):
 Supporting publishing new shots to project
 or updating already created. Publishing will create OTIO file.
 """
-    icon = "fa.file"
+    icon = MaterialSymbolsIcon("movie_edit")
     product_base_type_presets = []
 
     def __init__(self, *args, **kwargs):

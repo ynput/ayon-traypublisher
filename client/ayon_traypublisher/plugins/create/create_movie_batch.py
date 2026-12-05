@@ -10,6 +10,7 @@ from ayon_core.lib import (
     FileDef,
     BoolDef,
     EnumDef,
+    MaterialSymbolsIcon,
 )
 from ayon_core.pipeline import (
     CreatedInstance,
@@ -36,6 +37,7 @@ class BatchMovieCreator(TrayPublishCreator):
     label = "Batch Movies"
     product_base_type = "render"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("photo_library")
     description = "Publish batch of video files"
 
     create_allow_context_change = False
@@ -43,9 +45,6 @@ class BatchMovieCreator(TrayPublishCreator):
     # Position batch creator after simple creators
     order = 110
     product_types = []
-
-    def get_icon(self):
-        return "fa.file"
 
     def create(self, product_name, data, pre_create_data):
         file_paths = pre_create_data.get("filepath")
