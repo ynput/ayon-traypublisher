@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from ayon_core.lib import MaterialSymbolsIcon
 from ayon_core.pipeline import (
     CreatedInstance,
 )
@@ -24,6 +25,7 @@ class EditorialPackageCreator(TrayPublishCreator):
     label = "Editorial package"
     product_base_type = "editorial_pkg"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("movie_edit")
     description = "Publish folder with OTIO file and resources"
 
     # Position batch creator after simple creators
@@ -38,9 +40,6 @@ class EditorialPackageCreator(TrayPublishCreator):
                             ["ExtractEditorialPckgConversion"]
                             ["conversion_enabled"]
         )
-
-    def get_icon(self):
-        return "fa.folder"
 
     def create(self, product_name, instance_data, pre_create_data):
         folder_path = pre_create_data.get("folder_path")
