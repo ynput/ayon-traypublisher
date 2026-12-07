@@ -164,6 +164,11 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
 
         create_context = instance.context.data["create_context"]
         creator = create_context.creators[instance.data["creator_identifier"]]
+        extensions = sorted(
+            {"." + ext.lstrip(".").lower() for ext in creator.extensions},
+            key=lambda ext: (ext.count("."), len(ext)),
+            reverse=True,
+        )
 
         source = None
         for filepath_item in filepath_items:
@@ -182,7 +187,7 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
                 filepath_item,
                 repre_names_counter,
                 repre_names,
-                creator.extensions,
+                extensions,
             )
             instance.data["representations"].append(representation)
             representation_files_mapping.append(
@@ -277,8 +282,9 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
                 names.
             repre_names (List[str]): All used representation names. For
                 logging purposes.
-            extensions (Iterable[str]): Allowed extensions of the creator.
-                Used to detect multi-dot extensions like '.bgeo.sc'.
+            extensions (Iterable[str]): Allowed extensions of the creator
+                as expected by '_get_ext'. Used to detect multi-dot
+                extensions like '.bgeo.sc'.
 
         Returns:
             Dict: Prepared base representation data.
@@ -315,19 +321,23 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
     def _get_ext(filename, extensions):
         """Return extension of filename including the leading dot.
 
-        The longest of 'extensions' the filename ends with is used, so
-        multi-dot extensions like '.bgeo.sc' are kept whole. Falls back to
-        'os.path.splitext' when none of them match.
+        The first of 'extensions' the filename ends with is used, so
+        multi-dot extensions like '.bgeo.sc' are kept whole when they are
+        sorted before '.sc'. Falls back to 'os.path.splitext' when none of
+        them match.
+
+        Args:
+            filename (str): Filename to get the extension of.
+            extensions (Iterable[str]): Lowercase extensions with leading
+                dot, sorted by most dots and length first.
+
+        Returns:
+            str: Extension in the case used by the filename.
         """
         lower_filename = filename.lower()
-        ext_length = 0
         for ext in extensions:
-            ext = "." + ext.lstrip(".").lower()
-            if len(ext) > ext_length and lower_filename.endswith(ext):
-                ext_length = len(ext)
-
-        if ext_length:
-            return filename[-ext_length:]
+            if lower_filename.endswith(ext):
+                return filename[-len(ext):]
         return os.path.splitext(filename)[1]
 
     def _calculate_source(self, filepaths):
