@@ -114,6 +114,8 @@ DEFAULT_SIMPLE_CREATORS = [
             ".abc",
             ".fbx",
             ".bgeo",
+            ".bgeogz",
+            ".bgeosc",
             ".bgeo.gz",
             ".bgeo.sc",
             ".usd",
@@ -137,6 +139,8 @@ DEFAULT_SIMPLE_CREATORS = [
         "extensions": [
             ".abc",
             ".bgeo",
+            ".bgeogz",
+            ".bgeosc",
             ".bgeo.gz",
             ".bgeo.sc"
         ]
