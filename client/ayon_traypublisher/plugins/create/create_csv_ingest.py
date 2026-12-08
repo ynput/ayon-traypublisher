@@ -16,6 +16,7 @@ from ayon_core.lib import (
     EnumDef,
     FileDef,
     Logger,
+    UILabelDef,
 )
 from ayon_core.lib.transcoding import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS
 from ayon_core.pipeline import CreatedInstance
@@ -177,6 +178,27 @@ def _collect_passing_data_columns(
             )
         )
     return result
+
+
+def _fill_empty_attrib_columns(
+    row: dict[str, Any], attrib: dict[str, Any]
+) -> list[str]:
+    """Fill empty attribute columns of a CSV row from entity attributes.
+
+    Returns:
+        list[str]: Names of the attributes that were filled.
+
+    """
+    filled = []
+    for column_info in COLUMN_INFO_MAPPING:
+        attr_name = column_info.attr
+        if not attr_name or (row.get(column_info.column_name) or "").strip():
+            continue
+        attr_val = attrib.get(attr_name)
+        if attr_val is not None:
+            row[column_info.column_name] = str(attr_val)
+            filled.append(attr_name)
+    return filled
 
 
 def _is_empty_passing_data_value(value: Any) -> bool:
@@ -382,6 +404,8 @@ class ProductItem:
         self.height = height
         self.pixel_aspect = pixel_aspect
         self.passing_data: list[PassingDataValue] = []
+        self.skip_reason: Optional[str] = None
+        self.folder_attribs: list[str] = []
 
     @property
     def unique_name(self) -> str:
@@ -477,10 +501,69 @@ configuration in project settings.
             )
         ]
 
+    def get_attr_defs_for_instance(self, instance):
+        attr_defs = self.get_instance_attr_defs()
+        skip_reason = instance.get("csv_skip_reason")
+        if skip_reason:
+            attr_defs.insert(0, UILabelDef(
+                "**Skipped by CSV prevalidation**\n\n"
+                f"{skip_reason.strip()}\n\n"
+                "Set the correct folder, then enable the instance."
+            ))
+        return attr_defs
+
+    def register_callbacks(self):
+        self.create_context.add_value_changed_callback(
+            self._on_values_changed
+        )
+
+    def _on_values_changed(self, event):
+        """Clear the skip reason once the artist sets a valid folder."""
+        for change in event["changes"]:
+            instance = change["instance"]
+            if (
+                instance is None
+                or instance.creator_identifier != self.identifier
+                or not instance.get("csv_skip_reason")
+                or "folderPath" not in change["changes"]
+            ):
+                continue
+
+            folder_entity = self.create_context.get_folder_entity(
+                instance["folderPath"]
+            )
+            if folder_entity is None:
+                continue
+
+            # Values the CSV did not define were taken from the create
+            #   context, take them from the chosen folder instead.
+            attrib = folder_entity["attrib"]
+            folder_attribs = instance.get("csv_folder_attribs") or []
+            for attr_name in folder_attribs:
+                if attr_name in instance:
+                    instance[attr_name] = attrib[attr_name]
+
+            if "fps" in folder_attribs:
+                prepared_repres = deepcopy(
+                    instance["prepared_data_for_repres"]
+                )
+                for item in prepared_repres:
+                    if "fps" in item["representation"]:
+                        item["representation"]["fps"] = attrib["fps"]
+                instance["prepared_data_for_repres"] = prepared_repres
+
+            instance["csv_skip_reason"] = None
+            instance.set_create_attr_defs(
+                self.get_attr_defs_for_instance(instance)
+            )
+
     def collect_instances(self):
         super().collect_instances()
         for instance in self.create_context.instances:
-            if instance.creator_identifier == self.identifier:
+            if (
+                instance.creator_identifier == self.identifier
+                and not instance.get("csv_skip_reason")
+            ):
                 instance.transient_data["has_promised_context"] = True
 
             if instance.product_base_type == "csv_ingest_file":
@@ -778,10 +861,8 @@ configuration in project settings.
         When the relevant validator in ``prevalidation`` is configured with
         ``mode: \"ignore\"``, a failing row is *not* raised as a
         ``CreatorError``. Instead the method returns
-        ``(None, (category, message))`` so the caller can skip the row and
-        collect the report entry.
-        method returns ``(None, (category, message))`` so the caller can
-        skip the row and collect the report entry.
+        ``(None, (category, message))`` so the caller can report the row
+        and create it as a deactivated instance.
 
         Args:
             row (dict): A single CSV row (will be copied, not mutated).
@@ -798,7 +879,7 @@ configuration in project settings.
         Returns:
             tuple: ``(resolved_row, None)`` on success, or
                 ``(None, (category, message))`` when the row should be
-                skipped and reported.
+                deactivated and reported.
 
         Raises:
             CreatorError: When a folder resolution error occurs and the
@@ -841,11 +922,11 @@ configuration in project settings.
             raise CreatorError(error_msg)
 
         if len(matching) > 1:
-            paths = ", ".join(f["path"] for f in matching)
+            paths = "\n".join(f"  - {f['path']}" for f in matching)
             error_msg = (
-                f"{row_ctx}Multiple folders share the name '{folder_name}': \n"
-                f"{paths}. "
-                "Use 'Folder Path' to uniquely identify which folder to use."
+                f"{row_ctx}Multiple folders share the name '{folder_name}':\n"
+                f"{paths}\n\n"
+                "  Use 'Folder Path' to uniquely identify which folder to use."
             )
             if prevalidation["folder_name_duplicity"]["mode"] == "ignore":
                 return None, ("Folder Name Duplicity", error_msg)
@@ -860,20 +941,11 @@ configuration in project settings.
         )
 
         # Fill in temporal columns from folder entity attrs when absent.
-        attrib = matched.get("attrib") or {}
-        for column_info in COLUMN_INFO_MAPPING:
-            if attr_name := column_info.attr:
-                if (row.get(column_info.column_name) or "").strip():
-                    continue  # CSV already has a value
-                attr_val = attrib.get(attr_name)
-                if attr_val is not None:
-                    row[column_info.column_name] = str(attr_val)
-                    log.debug(
-                        "Filled '%s' = %s from folder '%s' attrib.",
-                        column_info.column_name,
-                        attr_val,
-                        matched["path"],
-                    )
+        filled = _fill_empty_attrib_columns(row, matched.get("attrib") or {})
+        if filled:
+            log.debug(
+                "Filled %s from folder '%s' attrib.", filled, matched["path"]
+            )
 
         return row, None
 
@@ -894,7 +966,8 @@ configuration in project settings.
            for ID lookup and validation.
 
         When the relevant validator in ``prevalidation`` is configured with
-        ``mode: \"ignore\"``, rows that fail folder resolution are skipped
+        ``mode: \"ignore\"``, rows that fail folder resolution are kept
+        with their unresolved folder name and marked with a skip reason
         instead of raising a ``CreatorError``.
         The collected report messages are returned as the second element
         of the tuple so the caller can store them on the CSV product
@@ -977,9 +1050,10 @@ configuration in project settings.
             ):
                 folders_by_name[folder["name"]].append(folder)
 
-        # Resolve rows and build product items.  Rows that fail folder
-        # resolution or frame range validation under "ignore_and_report" mode
-        # are skipped; their messages accumulate in report_data.
+        # Resolve rows and build product items. Under "ignore" mode rows that
+        # fail folder resolution are kept with a skip reason and rows that
+        # fail frame range validation are skipped; their messages accumulate
+        # in report_data.
         product_items_by_name: dict[str, ProductItem] = {}
         report_data: dict[str, list[str]] = {}
         # CSV header is row 1, so data rows start at 2.
@@ -989,16 +1063,26 @@ configuration in project settings.
             resolved_row, report_entry = self._resolve_row_folder(
                 row, folders_by_name, prevalidation, row_index
             )
-            if resolved_row is None and report_entry is not None:
-                # Row failed folder resolution; record and skip.
-                category, message = report_entry
-                report_data.setdefault(category, []).append(message)
+            skip_reason: Optional[str] = None
+            folder_attribs: list[str] = []
+            if report_entry is not None:
+                # Row failed folder resolution. Keep it with the unresolved
+                #   folder name so it becomes a deactivated instance with
+                #   invalid context, which the artist can fix in the UI.
+                category, skip_reason = report_entry
+                report_data.setdefault(category, []).append(skip_reason)
                 log.warning(
-                    "Skipping row due to precreate validation (%s): %s",
+                    "Deactivating row due to precreate validation (%s): %s",
                     category,
-                    message,
+                    skip_reason,
                 )
-                continue
+                resolved_row = dict(row)
+                resolved_row["Folder Path"] = (
+                    row.get("Folder Name") or ""
+                ).strip()
+                folder_attribs = _fill_empty_attrib_columns(
+                    resolved_row, default_attributes
+                )
 
             # Validate that frame range values are present after folder
             # resolution (folder attribs may have been back-filled above).
@@ -1009,7 +1093,7 @@ configuration in project settings.
                 col for col in frame_range_cols
                 if not (resolved_row.get(col) or "").strip()
             ]
-            if missing_frame_cols:
+            if missing_frame_cols and skip_reason is None:
                 file_path = (resolved_row.get("File Path") or "").strip()
                 error_msg = (
                     f"Row {row_index} (File Path: '{file_path}'): "
@@ -1049,6 +1133,8 @@ configuration in project settings.
 
             if unique_name not in product_items_by_name:
                 product_item_.passing_data = row_product_passing_data
+                product_item_.skip_reason = skip_reason
+                product_item_.folder_attribs = folder_attribs
                 product_items_by_name[unique_name] = product_item_
             else:
                 existing_product_item = product_items_by_name[unique_name]
@@ -1072,9 +1158,14 @@ configuration in project settings.
 
         # Query only the resolved paths to build the ID map and detect
         # missing folders.
+        resolved_product_items: list[ProductItem] = [
+            product_item
+            for product_item in product_items_by_name.values()
+            if product_item.skip_reason is None
+        ]
         folder_paths: set[str] = {
             product_item.folder_path
-            for product_item in product_items_by_name.values()
+            for product_item in resolved_product_items
         }
         folder_ids_by_path: dict[str, str] = {
             folder_entity["path"]: folder_entity["id"]
@@ -1088,7 +1179,7 @@ configuration in project settings.
 
         task_names: set[str] = {
             product_item.task_name
-            for product_item in product_items_by_name.values()
+            for product_item in resolved_product_items
         }
         task_entities_by_folder_id = collections.defaultdict(list)
         for task_entity in ayon_api.get_tasks(
@@ -1108,7 +1199,7 @@ configuration in project settings.
             )
             raise CreatorError(error_msg)
 
-        for product_item in product_items_by_name.values():
+        for product_item in resolved_product_items:
             folder_path = product_item.folder_path
 
             if folder_path in missing_paths:
@@ -1514,7 +1605,7 @@ configuration in project settings.
 
         for product_item in product_items_by_name.values():
             folder_path: str = product_item.folder_path
-            hierarchy, folder_name = folder_path.rsplit("/", 1)
+            hierarchy, _, folder_name = folder_path.rpartition("/")
 
             folder_entity = folder_entities_by_path.get(folder_path)
             if folder_entity is not None:
@@ -1641,6 +1732,13 @@ configuration in project settings.
 
             if instance_tasks:
                 instance_data["tasks"] = instance_tasks
+
+            if product_item.skip_reason:
+                instance_data.update({
+                    "active": False,
+                    "csv_skip_reason": product_item.skip_reason,
+                    "csv_folder_attribs": product_item.folder_attribs,
+                })
 
             if product_item.passing_data:
                 instance_data["csv_passing_data"] = product_item.passing_data
