@@ -462,6 +462,9 @@ class ShotMetadataSolver:
         return shot_name, {
             "hierarchy": hierarchy_path,
             "folderPath": folder_path,
-            "parents": parents,
+            "parents": [
+                parent for parent in parents
+                if parent["entity_type"] != "project"
+            ],
             "tasks": tasks
         }
