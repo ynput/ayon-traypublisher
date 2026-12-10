@@ -15,7 +15,7 @@ class SimpleCreatorPlugin(BaseSettingsModel):
         placeholder="Use product base type name (Must be unique)",
     )
     label: str = SettingsField("", title="Label")
-    icon: str = SettingsField("", title="Icon")
+    icon: str = SettingsField("", title="Icon", widget="icon")
     default_variants: list[str] = SettingsField(
         default_factory=list,
         title="Default Variants"
@@ -61,7 +61,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Workfile",
-        "icon": "fa.file",
+        "icon": "home_repair_service",
         "default_variants": [
             "Main"
         ],
@@ -96,7 +96,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Model",
-        "icon": "fa.cubes",
+        "icon": "language",
         "default_variants": [
             "Main",
             "Proxy",
@@ -127,7 +127,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Pointcache",
-        "icon": "fa.gears",
+        "icon": "animation",
         "default_variants": [
             "Main"
         ],
@@ -150,7 +150,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Plate",
-        "icon": "mdi.camera-image",
+        "icon": "camera_roll",
         "default_variants": [
             "Main",
             "BG",
@@ -183,7 +183,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Render",
-        "icon": "mdi.folder-multiple-image",
+        "icon": "photo_library",
         "default_variants": [],
         "description": "Rendered images or video",
         "detailed_description": "Sequence or single file renders",
@@ -210,7 +210,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Camera",
-        "icon": "fa.video-camera",
+        "icon": "videocam",
         "default_variants": [],
         "description": "3d Camera",
         "detailed_description": "Ideally this should be only camera itself with baked animation, however, it can technically also include helper geometry.",  # noqa: E501
@@ -231,7 +231,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Image",
-        "icon": "fa.image",
+        "icon": "imagesmode",
         "default_variants": [
             "Reference",
             "Texture",
@@ -263,7 +263,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "VDB Volumes",
-        "icon": "fa.cloud",
+        "icon": "local_fire_department",
         "default_variants": [],
         "description": "Sparse volumetric data",
         "detailed_description": "Hierarchical data structure for the efficient storage and manipulation of sparse volumetric data discretized on three-dimensional grids",  # noqa: E501
@@ -279,7 +279,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Matchmove",
-        "icon": "fa.empire",
+        "icon": "switch_video",
         "default_variants": [
             "Camera",
             "Object",
@@ -297,7 +297,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Rig",
-        "icon": "fa.wheelchair",
+        "icon": "accessibility",
         "default_variants": [],
         "description": "CG rig file",
         "detailed_description": "CG rigged character or prop. Rig should be clean of any extra data and directly loadable into it's respective application\t",  # noqa: E501
@@ -316,7 +316,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Simple UE texture",
-        "icon": "fa.image",
+        "icon": "texture",
         "default_variants": [],
         "description": "Simple Unreal Engine texture",
         "detailed_description": "Texture files with Unreal Engine naming conventions",  # noqa: E501
@@ -330,7 +330,7 @@ DEFAULT_SIMPLE_CREATORS = [
         "identifier": "",
         "product_type_items": [],
         "label": "Audio ",
-        "icon": "fa5s.file-audio",
+        "icon": "music_note",
         "default_variants": [
             "Main"
         ],

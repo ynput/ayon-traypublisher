@@ -1,5 +1,7 @@
 import ayon_api
+import qtmaterialsymbols
 
+from ayon_core.lib import MaterialSymbolsIcon
 from ayon_core.lib.attribute_definitions import (
     FileDef,
     BoolDef,
@@ -23,6 +25,32 @@ from .pipeline import (
 
 REVIEW_EXTENSIONS = set(IMAGE_EXTENSIONS) | set(VIDEO_EXTENSIONS)
 SHARED_DATA_KEY = "ayon.traypublisher.instances"
+
+
+def _get_icon_from_settings(icon_name):
+    """Convert creator icon from settings to icon definition.
+
+    Settings store Material Symbols icon names, e.g. 'photo_library'.
+    Settings saved before may still contain qtawesome icon names, e.g.
+    'fa.file', 'mdi.camera-image' or 'child' (without font prefix). Those
+    are passed through as a string which the Publisher still renders
+    with qtawesome.
+
+    Args:
+        icon_name (str): Icon name from settings.
+
+    Returns:
+        Optional[Union[MaterialSymbolsIcon, str]]: Icon definition.
+
+    """
+    if not icon_name:
+        return None
+    # Material Symbols names never contain '.' or '-'
+    if "." in icon_name or "-" in icon_name:
+        return icon_name
+    if qtmaterialsymbols.get_icon_name_char(icon_name) is None:
+        return icon_name
+    return MaterialSymbolsIcon(icon_name)
 
 
 class HiddenTrayPublishCreator(HiddenCreator):
@@ -349,7 +377,7 @@ class SettingsCreator(TrayPublishCreator):
                 "product_type": product_base_type,
                 "identifier": identifier,
                 "label": item_data["label"].strip(),
-                "icon": item_data["icon"],
+                "icon": _get_icon_from_settings(item_data["icon"]),
                 "product_type_items": item_data["product_type_items"],
                 "description": item_data["description"],
                 "detailed_description": item_data["detailed_description"],
