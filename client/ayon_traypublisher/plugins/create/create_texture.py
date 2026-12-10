@@ -13,6 +13,7 @@ from ayon_core.lib import (
     TextDef,
     UILabelDef,
     UISeparatorDef,
+    MaterialSymbolsIcon,
 )
 from ayon_core.pipeline import (
     CreatedInstance,
@@ -28,7 +29,7 @@ class TextureCreator(TrayPublishCreator):
     label = "Texture"
     product_base_type = "texture"
     product_type = product_base_type
-    icon = "fa.file"
+    icon = MaterialSymbolsIcon("texture")
     description = "Texture files or UDIM sequences"
 
     # Note: Supported file extensions is overridden in settings

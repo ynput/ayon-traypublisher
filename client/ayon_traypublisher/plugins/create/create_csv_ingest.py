@@ -16,6 +16,7 @@ from ayon_core.lib import (
     EnumDef,
     FileDef,
     Logger,
+    MaterialSymbolsIcon,
 )
 from ayon_core.lib.transcoding import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS
 from ayon_core.pipeline import CreatedInstance
@@ -447,7 +448,7 @@ class ProductItem:
 class IngestCSV(TrayPublishCreator):
     """CSV ingest creator class"""
 
-    icon = "fa.file"
+    icon = MaterialSymbolsIcon("csv")
 
     label = "CSV Ingest"
     product_base_type = "csv_ingest_file"
