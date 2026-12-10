@@ -7,6 +7,7 @@ exists under selected folder.
 """
 from pathlib import Path
 
+from ayon_core.lib import MaterialSymbolsIcon
 from ayon_core.lib.attribute_definitions import FileDef
 from ayon_core.pipeline import (
     CreatedInstance,
@@ -25,6 +26,7 @@ class OnlineCreator(TrayPublishCreator):
     label = "Online"
     product_base_type = "online"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("upload_file")
     description = "Publish file retaining its original file name"
     extensions = [".mov", ".mp4", ".mxf", ".m4v", ".mpg", ".exr",
                   ".dpx", ".tif", ".png", ".jpg"]
@@ -37,9 +39,6 @@ class OnlineCreator(TrayPublishCreator):
 
         Bz default it tries to guard against multiple publishes of the same
         file."""
-
-    def get_icon(self):
-        return "fa.file"
 
     def create(self, product_name, instance_data, pre_create_data):
         repr_file = pre_create_data.get("representation_files")

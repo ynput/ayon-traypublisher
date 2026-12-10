@@ -16,6 +16,7 @@ from ayon_core.lib import (
     EnumDef,
     FileDef,
     Logger,
+    MaterialSymbolsIcon,
     UILabelDef,
 )
 from ayon_core.lib.transcoding import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS
@@ -192,7 +193,7 @@ def _fill_empty_attrib_columns(
     filled = []
     for column_info in COLUMN_INFO_MAPPING:
         attr_name = column_info.attr
-        if not attr_name or (row.get(column_info.column_name) or "").strip():
+        if not attr_name or row.get(column_info.column_name):
             continue
         attr_val = attrib.get(attr_name)
         if attr_val is not None:
@@ -471,7 +472,7 @@ class ProductItem:
 class IngestCSV(TrayPublishCreator):
     """CSV ingest creator class"""
 
-    icon = "fa.file"
+    icon = MaterialSymbolsIcon("csv")
 
     label = "CSV Ingest"
     product_base_type = "csv_ingest_file"
@@ -486,9 +487,6 @@ Ingest products' data from CSV file following column and representation
 configuration in project settings.
 """
     settings_category = "traypublisher"
-
-    # Position in the list of creators.
-    order = 10
 
     presets = []
 
@@ -887,18 +885,18 @@ configuration in project settings.
         """
         row = dict(row)  # work on a copy so the original is never mutated
 
-        folder_path = (row.get("Folder Path") or "").strip()
+        folder_path = row.get("Folder Path") or ""
         if folder_path:
             # Folder Path already provided. Nothing to resolve.
             return row, None
 
-        file_path = (row.get("File Path") or "").strip()
+        file_path = row.get("File Path") or ""
         row_ctx = (
             f"Row {row_index} (File Path: '{file_path}'): \n"
             if row_index else ""
         )
 
-        folder_name = (row.get("Folder Name") or "").strip()
+        folder_name = row.get("Folder Name") or ""
         if not folder_name:
             error_msg = (
                 f"{row_ctx}Both 'Folder Path' and 'Folder Name' are empty. \n"
@@ -1030,14 +1028,22 @@ configuration in project settings.
 
         # Read all rows upfront so we can make targeted API calls before
         # building product items.
-        raw_rows: list[dict[str, Any]] = [dict(row) for row in csv_reader]
+        # Leading and trailing whitespace is never meaningful in a cell, so
+        # strip every value, the same way the column names are stripped.
+        raw_rows: list[dict[str, Any]] = [
+            {
+                key: value.strip() if isinstance(value, str) else value
+                for key, value in row.items()
+            }
+            for row in csv_reader
+        ]
 
         # Collect only the names that actually need path resolution (i.e.
         # rows where Folder Path is absent/empty but Folder Name is set).
         folder_names_to_query: set[str] = set()
         for row in raw_rows:
-            folder_path = (row.get("Folder Path") or "").strip()
-            folder_name = (row.get("Folder Name") or "").strip()
+            folder_path = row.get("Folder Path") or ""
+            folder_name = row.get("Folder Name") or ""
             if not folder_path and folder_name:
                 folder_names_to_query.add(folder_name)
 
@@ -1077,9 +1083,7 @@ configuration in project settings.
                     skip_reason,
                 )
                 resolved_row = dict(row)
-                resolved_row["Folder Path"] = (
-                    row.get("Folder Name") or ""
-                ).strip()
+                resolved_row["Folder Path"] = row.get("Folder Name") or ""
                 folder_attribs = _fill_empty_attrib_columns(
                     resolved_row, default_attributes
                 )
@@ -1091,10 +1095,10 @@ configuration in project settings.
             ]
             missing_frame_cols = [
                 col for col in frame_range_cols
-                if not (resolved_row.get(col) or "").strip()
+                if not resolved_row.get(col)
             ]
             if missing_frame_cols and skip_reason is None:
-                file_path = (resolved_row.get("File Path") or "").strip()
+                file_path = resolved_row.get("File Path") or ""
                 error_msg = (
                     f"Row {row_index} (File Path: '{file_path}'): "
                     f"Missing frame range values for column(s): \n\t"
