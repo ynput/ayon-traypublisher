@@ -162,6 +162,14 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
         if not isinstance(filepath_items, list):
             filepath_items = [filepath_items]
 
+        create_context = instance.context.data["create_context"]
+        creator = create_context.creators[instance.data["creator_identifier"]]
+        extensions = sorted(
+            {"." + ext.lstrip(".").lower() for ext in creator.extensions},
+            key=lambda ext: (ext.count("."), len(ext)),
+            reverse=True,
+        )
+
         source = None
         for filepath_item in filepath_items:
             # Skip if filepath item does not have filenames
@@ -176,7 +184,10 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
 
             source = self._calculate_source(filepaths)
             representation = self._create_representation_data(
-                filepath_item, repre_names_counter, repre_names
+                filepath_item,
+                repre_names_counter,
+                repre_names,
+                extensions,
             )
             instance.data["representations"].append(representation)
             representation_files_mapping.append(
@@ -260,7 +271,7 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
         ))
 
     def _create_representation_data(
-        self, filepath_item, repre_names_counter, repre_names
+        self, filepath_item, repre_names_counter, repre_names, extensions=()
     ):
         """Create new representation data based on file item.
 
@@ -271,13 +282,16 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
                 names.
             repre_names (List[str]): All used representation names. For
                 logging purposes.
+            extensions (Iterable[str]): Allowed extensions of the creator
+                as expected by '_get_ext'. Used to detect multi-dot
+                extensions like '.bgeo.sc'.
 
         Returns:
             Dict: Prepared base representation data.
         """
 
         filenames = filepath_item["filenames"]
-        _, ext = os.path.splitext(filenames[0])
+        ext = self._get_ext(filenames[0], extensions)
         if len(filenames) == 1:
             filenames = filenames[0]
 
@@ -302,6 +316,29 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
             representation_data["outputName"] = str(counter)
 
         return representation_data
+
+    @staticmethod
+    def _get_ext(filename, extensions):
+        """Return extension of filename including the leading dot.
+
+        The first of 'extensions' the filename ends with is used, so
+        multi-dot extensions like '.bgeo.sc' are kept whole when they are
+        sorted before '.sc'. Falls back to 'os.path.splitext' when none of
+        them match.
+
+        Args:
+            filename (str): Filename to get the extension of.
+            extensions (Iterable[str]): Lowercase extensions with leading
+                dot, sorted by most dots and length first.
+
+        Returns:
+            str: Extension in the case used by the filename.
+        """
+        lower_filename = filename.lower()
+        for ext in extensions:
+            if lower_filename.endswith(ext):
+                return filename[-len(ext):]
+        return os.path.splitext(filename)[1]
 
     def _calculate_source(self, filepaths):
         cols, rems = clique.assemble(filepaths)
