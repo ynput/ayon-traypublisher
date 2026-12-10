@@ -42,8 +42,6 @@ class BatchMovieCreator(TrayPublishCreator):
 
     create_allow_context_change = False
     version_regex = re.compile(r"^(.+)_v([0-9]+)$")
-    # Position batch creator after simple creators
-    order = 110
     product_types = []
 
     def create(self, product_name, data, pre_create_data):

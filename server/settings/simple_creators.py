@@ -116,6 +116,8 @@ DEFAULT_SIMPLE_CREATORS = [
             ".bgeo",
             ".bgeogz",
             ".bgeosc",
+            ".bgeo.gz",
+            ".bgeo.sc",
             ".usd",
             ".blend"
         ]
@@ -138,7 +140,9 @@ DEFAULT_SIMPLE_CREATORS = [
             ".abc",
             ".bgeo",
             ".bgeogz",
-            ".bgeosc"
+            ".bgeosc",
+            ".bgeo.gz",
+            ".bgeo.sc"
         ]
     },
     {

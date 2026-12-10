@@ -28,9 +28,6 @@ class EditorialPackageCreator(TrayPublishCreator):
     icon = MaterialSymbolsIcon("movie_edit")
     description = "Publish folder with OTIO file and resources"
 
-    # Position batch creator after simple creators
-    order = 120
-
     conversion_enabled = False
 
     def apply_settings(self, project_settings):
