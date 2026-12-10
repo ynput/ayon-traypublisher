@@ -1,4 +1,5 @@
 import ayon_api
+import qtmaterialsymbols
 
 from ayon_core.lib import MaterialSymbolsIcon
 from ayon_core.lib.attribute_definitions import (
@@ -30,10 +31,10 @@ def _get_icon_from_settings(icon_name):
     """Convert creator icon from settings to icon definition.
 
     Settings store Material Symbols icon names, e.g. 'photo_library'.
-    Settings saved before may still contain qtawesome icon names with
-    a font prefix, e.g. 'fa.file' or 'mdi.camera-image'. Material Symbols
-    names never contain '.' or '-', so those are passed through as a string
-    which the Publisher still renders with qtawesome.
+    Settings saved before may still contain qtawesome icon names, e.g.
+    'fa.file', 'mdi.camera-image' or 'child' (without font prefix). Those
+    are passed through as a string which the Publisher still renders
+    with qtawesome.
 
     Args:
         icon_name (str): Icon name from settings.
@@ -44,7 +45,10 @@ def _get_icon_from_settings(icon_name):
     """
     if not icon_name:
         return None
+    # Material Symbols names never contain '.' or '-'
     if "." in icon_name or "-" in icon_name:
+        return icon_name
+    if qtmaterialsymbols.get_icon_name_char(icon_name) is None:
         return icon_name
     return MaterialSymbolsIcon(icon_name)
 
