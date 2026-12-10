@@ -271,7 +271,7 @@ class CollectSimpleInstanceRepresentations(pyblish.api.InstancePlugin):
         ))
 
     def _create_representation_data(
-        self, filepath_item, repre_names_counter, repre_names, extensions
+        self, filepath_item, repre_names_counter, repre_names, extensions=()
     ):
         """Create new representation data based on file item.
 
