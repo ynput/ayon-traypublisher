@@ -25,20 +25,18 @@ class CollectReviewInfo(pyblish.api.InstancePlugin):
             instance.data.get("taskEntity")
             or instance.data.get("folderEntity")
         )
-        if instance.data.get("frameStart") is not None or not entity:
+        if not entity:
             self.log.debug("Missing required data on instance")
             return
 
         context_attributes = entity["attrib"]
+        keys = ["fps"]
+        if instance.data.get("frameStart") is None:
+            keys.extend(("frameStart", "frameEnd", "handleStart", "handleEnd"))
+
         # Store collected data for logging
         collected_data = {}
-        for key in (
-            "fps",
-            "frameStart",
-            "frameEnd",
-            "handleStart",
-            "handleEnd",
-        ):
+        for key in keys:
             if key in instance.data or key not in context_attributes:
                 continue
             value = context_attributes[key]

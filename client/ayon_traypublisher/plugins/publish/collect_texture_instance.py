@@ -33,21 +33,33 @@ class CollectTextureInstance(pyblish.api.InstancePlugin):
                 self._add_review(instance, representation)
 
     def _add_review(self, instance: pyblish.api.Instance, representation):
-        """Mark a single image for review and use it as thumbnail source.
+        """Mark the representation for review and use it as thumbnail source.
 
-        A file sequence (UDIM tiles or frames) is not marked for review
-        because 'ExtractReview' would encode it as an animation. It only
-        provides its first file as thumbnail source.
+        UDIM tiles are reviewed as a sequence whose frame numbers are the
+        tile numbers. A plain frame sequence only provides its first file
+        as thumbnail source.
         """
         files = representation["files"]
+        udims = representation.get("udim")
         if isinstance(files, list):
             first_file = files[0]
         else:
             first_file = files
+
+        if udims or not isinstance(files, list):
             representation["tags"].append("review")
             families = instance.data.setdefault("families", [])
             if "review" not in families:
                 families.append("review")
+
+        if udims:
+            tiles = sorted(int(udim) for udim in udims)
+            instance.data.update({
+                "frameStart": tiles[0],
+                "frameEnd": tiles[-1],
+                "handleStart": 0,
+                "handleEnd": 0,
+            })
 
         if not instance.data.get("traypublisherThumbnailSource"):
             instance.data["traypublisherThumbnailSource"] = os.path.join(
