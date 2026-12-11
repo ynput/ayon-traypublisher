@@ -21,12 +21,50 @@ class CollectTextureInstance(pyblish.api.InstancePlugin):
 
         representations = instance.data.setdefault("representations", [])
         is_udim: bool = creator_attributes.get("is_udim", True)
+        add_review: bool = creator_attributes.get("add_review_family", True)
         for filepath_item in filepath_items:
             representation = self._create_representation_data(
                 filepath_item,
                 assume_sequence_as_udim=is_udim)
-            if representation:
-                representations.append(representation)
+            if not representation:
+                continue
+            representations.append(representation)
+            if add_review:
+                self._add_review(instance, representation)
+
+    def _add_review(self, instance: pyblish.api.Instance, representation):
+        """Mark the representation for review and use it as thumbnail source.
+
+        UDIM tiles are reviewed as a sequence whose frame numbers are the
+        tile numbers. A plain frame sequence only provides its first file
+        as thumbnail source.
+        """
+        files = representation["files"]
+        udims = representation.get("udim")
+        if isinstance(files, list):
+            first_file = files[0]
+        else:
+            first_file = files
+
+        if udims or not isinstance(files, list):
+            representation["tags"].append("review")
+            families = instance.data.setdefault("families", [])
+            if "review" not in families:
+                families.append("review")
+
+        if udims:
+            tiles = sorted(int(udim) for udim in udims)
+            instance.data.update({
+                "frameStart": tiles[0],
+                "frameEnd": tiles[-1],
+                "handleStart": 0,
+                "handleEnd": 0,
+            })
+
+        if not instance.data.get("traypublisherThumbnailSource"):
+            instance.data["traypublisherThumbnailSource"] = os.path.join(
+                representation["stagingDir"], first_file
+            )
 
     def _create_representation_data(
         self, filepath_item, assume_sequence_as_udim
