@@ -16,6 +16,7 @@ from ayon_core.pipeline import CreatedInstance
 from ayon_core.lib import (
     get_ffprobe_data,
     convert_ffprobe_fps_value,
+    MaterialSymbolsIcon,
 
     FileDef,
     TextDef,
@@ -160,6 +161,7 @@ class EditorialShotInstanceCreator(EditorialClipInstanceCreatorBase):
     identifier = "editorial_shot"
     product_base_type = "shot"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("movie")
     label = "Editorial Shot"
 
     def get_instance_attr_defs(self):
@@ -224,6 +226,7 @@ class EditorialPlateInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_plate"
     product_base_type = "plate"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("camera_roll")
     label = "Editorial Plate"
 
 
@@ -235,6 +238,7 @@ class EditorialAudioInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_audio"
     product_base_type = "audio"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("music_note")
     label = "Editorial Audio"
 
 
@@ -246,6 +250,7 @@ class EditorialReviewInstanceCreator(_EditorialTaskSelectInstanceCreator):
     identifier = "editorial_review"
     product_base_type = "review"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("photo_library")
     label = "Editorial Review"
 
 
@@ -272,7 +277,7 @@ class EditorialSimpleCreator(TrayPublishCreator):
 Supporting publishing new shots to project
 or updating already created. Publishing will create OTIO file.
 """
-    icon = "fa.file"
+    icon = MaterialSymbolsIcon("movie_edit")
     product_base_type_presets = []
     use_product_name_templates = False
 

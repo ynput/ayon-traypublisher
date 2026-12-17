@@ -3,7 +3,7 @@ import copy
 import inspect
 from typing import Optional
 
-from ayon_core.lib import FileDef, BoolDef, EnumDef
+from ayon_core.lib import FileDef, BoolDef, EnumDef, MaterialSymbolsIcon
 from ayon_core.pipeline import (
     CreatedInstance,
     CreatorError,
@@ -20,7 +20,7 @@ class PSDWorkfileCreator(TrayPublishCreator):
     identifier = "io.ayon.creators.traypublisher.psd_workfile_image.workfile"
     label = "PSD Workfile + Image"
     group_label = "Workfile"
-    icon = "fa.file"
+    icon = MaterialSymbolsIcon("home_repair_service")
     description = (
         "Creates additional image publish instances for provided workfile."
     )
@@ -151,6 +151,7 @@ class ImageComboCreator(HiddenTrayPublishCreator):
     host_name = "traypublisher"
     product_base_type = "image"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("imagesmode")
 
     def create(self, instance_data):
         project_entity = self.create_context.get_current_project_entity()

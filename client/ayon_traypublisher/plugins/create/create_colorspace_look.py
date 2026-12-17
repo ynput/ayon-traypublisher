@@ -7,6 +7,7 @@ production type `ociolook`. All files are published as representation.
 from pathlib import Path
 import ayon_api
 
+from ayon_core.lib import MaterialSymbolsIcon
 from ayon_core.lib.attribute_definitions import (
     FileDef, EnumDef, TextDef, UISeparatorDef
 )
@@ -32,6 +33,7 @@ class CreateColorspaceLook(TrayPublishCreator):
     label = "Colorspace Look"
     product_base_type = "ociolook"
     product_type = product_base_type
+    icon = MaterialSymbolsIcon("opacity")
     description = "Publishes color space look file."
     extensions = [
         ".cc", ".cube", ".3dl", ".spi1d", ".spi3d", ".csp", ".lut",
@@ -51,9 +53,6 @@ class CreateColorspaceLook(TrayPublishCreator):
 
 This creator publishes color space look file (LUT).
         """
-
-    def get_icon(self):
-        return "mdi.format-color-fill"
 
     def create(self, product_name, instance_data, pre_create_data):
         repr_files = pre_create_data.get("luts_file")
