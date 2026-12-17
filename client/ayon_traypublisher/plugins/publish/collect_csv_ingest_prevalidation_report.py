@@ -169,7 +169,7 @@ class CollectCSVIngestPrevalidationReport(
                     "`ffprobe`, so publishing was stopped before any "
                     "extraction started.\n\n"
                     "Replace or remove the broken files, or set the preset "
-                    "`Readable Videos (ffprobe)` to `Ignore and report` to "
+                    "`Readable Videos (ffprobe)` to `Leave out and report` to "
                     "publish the rest.\n\n"
                     "The affected file paths are listed in the details "
                     "and in the publish log."

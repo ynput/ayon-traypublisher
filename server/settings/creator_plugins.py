@@ -49,80 +49,116 @@ class BatchMovieCreatorPlugin(BaseSettingsModel):
 
 def _passing_data_type_enum() -> list[dict[str, str]]:
     return [
-        {"value": "representation_data", "label": "Representation Data"},
-        {"value": "instance_data", "label": "Instance Data"},
-        {"value": "version_data", "label": "Version Data"},
+        {"value": "version_data", "label": "Version"},
+        {"value": "representation_data", "label": "Representation"},
+        {"value": "instance_data", "label": "Publish instance (advanced)"},
     ]
 
 
 class CSVColumnPassingDataMappingModel(BaseSettingsModel):
-    name: str = SettingsField(
-        title="Name",
-        default="",
-    )
+    _layout = "compact"
     passing_data_type: str = SettingsField(
-        title="Passing Data Type",
+        title="Store on",
         default="version_data",
         enum_resolver=_passing_data_type_enum,
+        description=(
+            "- **Version**: the published version. Rows of the same"
+            " version share it.\n"
+            "- **Representation**: the representation of this row's file.\n"
+            "- **Publish instance (advanced)**: only handed to other"
+            " publish plugins as `instance.data[<key>]`, not stored"
+            " by itself."
+        ),
+    )
+    name: str = SettingsField(
+        title="Key",
+        default="",
+        description=(
+            "Name to store the value under, e.g. `vendor`. If it matches"
+            " an attribute name of the version or representation, that"
+            " attribute is set. Otherwise the value goes into the entity's"
+            " data."
+        ),
     )
 
 
 def _processing_type_enum() -> list[dict[str, str]]:
     return [
-        {"value": "processing_data", "label": "Processing Data"},
-        {"value": "passing_data", "label": "Passing Data"},
+        {"value": "processing_data", "label": "Built-in ingest column"},
+        {"value": "passing_data", "label": "Custom data"},
     ]
 
 
 def _value_type_enum() -> list[dict[str, str]]:
     return [
         {"value": "text", "label": "Text"},
-        {"value": "number", "label": "Number"},
+        {"value": "number", "label": "Integer"},
         {"value": "decimal", "label": "Decimal"},
         {"value": "bool", "label": "Boolean"},
     ]
 
 
 class ColumnItemModel(BaseSettingsModel):
-    """Allows to publish multiple video files in one go. Name of matching
-     folder name is parsed from file names ('folder.mov', 'folder_v001.mov',
-     'my_folder_to_publish.mov')"""
-
-    _layout = "expanded"
     name: str = SettingsField(
-        title="Name",
+        title="Column header",
         default="",
-    )
-
-    type: str = SettingsField(
-        title="Type",
-        default="text",
-        enum_resolver=_value_type_enum,
-    )
-
-    default: str = SettingsField(
-        title="Default",
-        default="",
-    )
-
-    required_column: bool = SettingsField(
-        title="Required Column",
-        default=False,
-    )
-
-    validation_pattern: str = SettingsField(
-        title="Validation Regex Pattern",
-        default="^(.*)$",
+        description=(
+            "Header of the column in the CSV file. It must match exactly,"
+            " including capitals and spaces between words."
+        ),
     )
     processing_type: str = SettingsField(
-        title="Processing Type",
+        title="Use as",
         default="processing_data",
         enum_resolver=_processing_type_enum,
         conditional_enum=True,
+        description=(
+            "- **Built-in ingest column**: the ingest itself reads it, e.g."
+            " to know which file to publish to which folder and task. Only"
+            " built-in headers, like `File Path` or `Frame Start`, do"
+            " something; other headers are ignored.\n"
+            "- **Custom data**: store the value on the published version"
+            " or representation, under a key you choose."
+        ),
     )
     passing_data: CSVColumnPassingDataMappingModel = SettingsField(
-        title="Passing Data",
+        title="Custom data",
         default_factory=CSVColumnPassingDataMappingModel,
+    )
+    type: str = SettingsField(
+        title="Value type",
+        default="text",
+        enum_resolver=_value_type_enum,
+        description=(
+            "How a cell is read. *Integer* and *Decimal* cells become"
+            " numbers. *Boolean* cells are true only when they read `True`"
+            " or `true`."
+        ),
+    )
+    required_column: bool = SettingsField(
+        title="Required",
+        default=False,
+        description=(
+            "The CSV file must have this column and every row must fill"
+            " it in."
+        ),
+    )
+    default: str = SettingsField(
+        title="Default value",
+        default="",
+        description=(
+            "Used when a cell is empty. Built-in number columns ignore it:"
+            " when the folder or task has a matching attribute, like frame"
+            " range, handles or FPS, that value is used instead."
+        ),
+    )
+    validation_pattern: str = SettingsField(
+        title="Validation regex",
+        default="^(.*)$",
+        description=(
+            "Regular expression the values in this column must match, e.g."
+            " `^(\\d+)$` for whole numbers. `^(.*)$` accepts anything."
+        ),
     )
 
     @root_validator(pre=True)
@@ -137,21 +173,21 @@ class ColumnItemModel(BaseSettingsModel):
             not values.get("passing_data", {}).get("name")
         ):
             raise ValueError(
-                "Passing Data name is required when Processing Type "
-                "is set to Passing Data"
+                f"Column '{values.get('name')}' is used as Custom data,"
+                " so it needs a Key to store the value under."
             )
         return values
 
 
 def _csv_precreate_on_failure_enum() -> list:
     return [
-        {"label": "Raise Error", "value": "error"},
-        {"label": "Ignore and report", "value": "ignore"},
+        {"label": "Stop with an error", "value": "error"},
+        {"label": "Leave out and report", "value": "ignore"},
     ]
 
 
 class ExistingVersionsPrevalidationItemModel(BaseSettingsModel):
-    """Prevalidation item model."""
+    """A product's version already exists or is lower than the latest one."""
     _layout = "expanded"
 
     mode: str = SettingsField(
@@ -162,7 +198,7 @@ class ExistingVersionsPrevalidationItemModel(BaseSettingsModel):
 
 
 class WrongFramerangePrevalidationItemModel(BaseSettingsModel):
-    """Prevalidation item model."""
+    """The files' frame count doesn't match the task or folder frame range."""
     _layout = "expanded"
 
     mode: str = SettingsField(
@@ -173,7 +209,7 @@ class WrongFramerangePrevalidationItemModel(BaseSettingsModel):
 
 
 class FolderDoesNotExistPrevalidationItemModel(BaseSettingsModel):
-    """Prevalidation item model."""
+    """A row has no `Folder Path` and no folder matches its `Folder Name`."""
     _layout = "expanded"
 
     mode: str = SettingsField(
@@ -184,7 +220,7 @@ class FolderDoesNotExistPrevalidationItemModel(BaseSettingsModel):
 
 
 class FolderNameDuplicityPrevalidationItemModel(BaseSettingsModel):
-    """Prevalidation item model."""
+    """A row's `Folder Name` matches more than one folder."""
     _layout = "expanded"
 
     mode: str = SettingsField(
@@ -195,7 +231,7 @@ class FolderNameDuplicityPrevalidationItemModel(BaseSettingsModel):
 
 
 class MissingFrameRangeValuesPrevalidationItemModel(BaseSettingsModel):
-    """Prevalidation item model."""
+    """A row has no frame range and its folder has none to fall back to."""
     _layout = "expanded"
 
     mode: str = SettingsField(
@@ -207,19 +243,14 @@ class MissingFrameRangeValuesPrevalidationItemModel(BaseSettingsModel):
 
 def _csv_video_readable_mode_enum() -> list:
     return [
-        {"label": "Skip", "value": "skip"},
-        {"label": "Raise Error", "value": "error"},
-        {"label": "Ignore and report", "value": "ignore"},
+        {"label": "Don't check", "value": "skip"},
+        {"label": "Stop with an error", "value": "error"},
+        {"label": "Leave out and report", "value": "ignore"},
     ]
 
 
 class ReadableVideosPrevalidationItemModel(BaseSettingsModel):
-    """Prevalidation item model.
-
-    Checks that every ingested video can be read by `ffprobe` before
-    extraction starts. It is heavy for big batches, so it is skipped by
-    default.
-    """
+    """A video can't be read by `ffprobe`. Slow on big batches."""
     _layout = "expanded"
 
     mode: str = SettingsField(
@@ -230,7 +261,11 @@ class ReadableVideosPrevalidationItemModel(BaseSettingsModel):
 
 
 class PrevalidationModel(BaseSettingsModel):
-    """Prevalidation model."""
+    """What to do when a CSV row fails a check, before anything is published.
+
+    - *Stop with an error*: nothing is published.
+    - *Leave out and report*: publish the rest, report what was left out.
+    """
 
     existing_versions: ExistingVersionsPrevalidationItemModel = SettingsField(
         title="Existing Versions",
@@ -259,16 +294,36 @@ class PrevalidationModel(BaseSettingsModel):
 
 
 class ColumnConfigModel(BaseSettingsModel):
-    """Column configuration model"""
+    """The columns of the CSV file and what the ingest does with each one.
+
+    - Each CSV row is one file to publish.
+    - Rows with the same folder, task, product and version form one version.
+    - **Built-in ingest columns** tell the ingest what to publish and where.
+    - **Custom data** columns are your own, e.g. a vendor or client shot code.
+
+    Keep the built-in columns in the list. Untick *Required* to make one
+    optional:
+
+    - Context: `File Path`, `Folder Path`, `Folder Name`, `Task Name`
+    - Product: `Product Type`, `Product Base Type`, `Variant`
+    - Version: `Version`, `Version Comment`, `Version Thumbnail`
+    - Frames: `Frame Start`, `Frame End`, `Handle Start`, `Handle End`,
+      `FPS`, `Slate Exists`
+    - Representation: `Representation`, `Representation Colorspace`,
+      `Representation Tags`
+    - Shot: `Shot Width`, `Shot Height`, `Shot Pixel Aspect`
+    """
 
     csv_delimiter: str = SettingsField(
         title="CSV delimiter",
-        default=","
+        default=",",
+        description="Character between the values of a row, e.g. `,` or `;`.",
     )
 
     columns: list[ColumnItemModel] = SettingsField(
         title="Columns",
-        default_factory=list
+        default_factory=list,
+        description="One item per CSV column, matched by its header.",
     )
 
     @validator("columns")
@@ -320,8 +375,6 @@ class EntityListFolderModel(BaseSettingsModel):
 
 
 class ListProfileModel(BaseSettingsModel):
-    """List profile model."""
-
     _layout = "expanded"
     task_types: list[str] = SettingsField(
         default_factory=list,
@@ -377,7 +430,11 @@ class ListProfileModel(BaseSettingsModel):
 
 
 class ListConfigModel(BaseSettingsModel):
-    """List configuration model."""
+    """Add the published versions to an entity list, e.g. a review session.
+
+    The profile that best matches a version's product and task picks the
+    list.
+    """
 
     enabled: bool = SettingsField(
         title="Enabled",
@@ -390,21 +447,22 @@ class ListConfigModel(BaseSettingsModel):
 
 
 class RepresentationItemModel(BaseSettingsModel):
-    """Allows to publish multiple video files in one go.
-
-    Name of matching folder is parsed from file names
-    ('folder.mov', 'folder_v001.mov', 'my_folder_to_publish.mov')
-    """
-
     _layout = "expanded"
     name: str = SettingsField(
         title="Name",
-        default=""
+        default="",
+        description=(
+            "Representation name, as written in the `Representation` column"
+            " of the CSV."
+        ),
     )
 
     extensions: list[str] = SettingsField(
         title="Extensions",
-        default_factory=list
+        default_factory=list,
+        description=(
+            "File extensions allowed for this representation, e.g. `.exr`."
+        ),
     )
 
     @validator("extensions")
@@ -418,16 +476,27 @@ class RepresentationItemModel(BaseSettingsModel):
 
 
 class RepresentationConfigModel(BaseSettingsModel):
-    """Representation configuration model"""
+    """The representations a CSV row can publish its file as.
+
+    - The `Representation` column picks one of the names below.
+    - The row's file must have one of its extensions.
+    """
 
     tags_delimiter: str = SettingsField(
         title="Tags delimiter",
-        default=";"
+        default=";",
+        description=(
+            "Character between tags in the `Representation Tags` column,"
+            " e.g. `review;burnin`."
+        ),
     )
 
     default_tags: list[str] = SettingsField(
         title="Default tags",
-        default_factory=list
+        default_factory=list,
+        description=(
+            "Tags for rows whose `Representation Tags` cell is empty."
+        ),
     )
 
     representations: list[RepresentationItemModel] = SettingsField(
@@ -466,7 +535,12 @@ class TaskTypeRegexItem(BaseSettingsModel):
 
 
 class FolderCreationConfigModel(BaseSettingsModel):
-    """Allow to create folder hierarchy when non-existing."""
+    """Create the folders and tasks from the CSV that don't exist yet.
+
+    - When disabled, a missing folder or task stops the ingest.
+    - A new folder or task gets the type of the first regex matching its
+      name, or else the default type.
+    """
 
     enabled: bool = SettingsField(
         title="Enabled folder creation",
@@ -530,10 +604,11 @@ class PSDWorkfileCreatorPluginModel(BaseSettingsModel):
 
 
 class IngestCSVPresetModel(BaseSettingsModel):
-    """Model for CSV ingest preset."""
+    """A CSV layout artists can pick when they ingest a CSV file."""
     name: str = SettingsField(
         "Default",
         title="Name",
+        description="Shown in the *Preset* menu of the CSV Ingest creator.",
     )
     prevalidation: PrevalidationModel = SettingsField(
         title="Prevalidation",
@@ -559,7 +634,12 @@ class IngestCSVPresetModel(BaseSettingsModel):
 
 
 class IngestCSVPluginModel(BaseSettingsModel):
-    """CSV ingest plugin."""
+    """Publish many files at once from one CSV file.
+
+    The CSV lists each file with the folder, task, product and version to
+    publish it to. Artists pick a preset and the CSV file in the CSV Ingest
+    creator of Tray Publisher.
+    """
 
     enabled: bool = SettingsField(
         title="Enabled",
