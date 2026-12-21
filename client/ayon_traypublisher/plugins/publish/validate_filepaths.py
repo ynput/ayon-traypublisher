@@ -22,29 +22,29 @@ class ValidateFilePath(pyblish.api.InstancePlugin):
 
     def process(self, instance):
         if "sourceFilepaths" not in instance.data:
-            self.log.info((
-                "Skipped validation of source filepaths existence."
-                " Instance does not have collected 'sourceFilepaths'"
-            ))
+            self.log.info(
+                "Skipped validation of source filepaths:"
+                " instance has no collected 'sourceFilepaths'."
+            )
             return
 
         product_base_type = instance.data["productBaseType"]
         label = instance.data["name"]
         filepaths = instance.data["sourceFilepaths"]
-        error_title = "File not filled"
         if not filepaths:
             message = (
-                f"Source filepaths of '{product_base_type}'"
-                f" instance \"{label}\" are not filled"
+                f"No source files are filled in for {product_base_type}"
+                f" instance \"{label}\"."
             )
             description = (
-                "## Files were not filled"
-                "\nThis mean that you didn't enter any files into required"
-                " file input."
-                "\n- Please refresh publishing and check instance"
-                f" <b>{label}</b>"
+                "## No files filled in"
+                "\n\nNo files were entered into a required file input."
+                "\n\nRefresh the publisher and check instance"
+                f" <b>{label}</b>."
             )
-            raise PublishValidationError(message, error_title, description)
+            raise PublishValidationError(
+                message, "Files not filled in", description
+            )
 
         not_found_files = [
             filepath
@@ -64,14 +64,17 @@ class ValidateFilePath(pyblish.api.InstancePlugin):
                 lines.append(line)
             joined_paths = "\n".join(lines)
             message = (
-                f"Filepath of '{product_base_type}' instance \"{label}\""
-                f" does not exist:\n{joined_paths}"
+                f"Source files of {product_base_type} instance \"{label}\""
+                f" do not exist:\n{joined_paths}"
             )
             description = (
-                f"## Files were not found\nFiles\n{joined_paths}"
-                "\n\nCheck if the path is still available."
+                "## Files not found"
+                f"\n\nThese files do not exist:\n\n{joined_paths}"
+                "\n\nCheck whether the paths are still available."
             )
-            raise PublishValidationError(message, error_title, description)
+            raise PublishValidationError(
+                message, "Files not found", description
+            )
 
     @staticmethod
     def _get_repre_names_by_filepath(instance):
